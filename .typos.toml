@@ -1,0 +1,23 @@
+# Typos spellcheck configuration
+# https://github.com/crate-ci/typos
+
+[default.extend-words]
+wokflow = "wokflow"
+nextest = "nextest"
+taplo = "taplo"
+prek = "prek"
+justfile = "justfile"
+rustdoc = "rustdoc"
+clippy = "clippy"
+rustfmt = "rustfmt"
+machete = "machete"
+
+[files]
+extend-exclude = [
+    "ver1/**",
+    "target/**",
+    ".codegraph/**",
+    ".git/**",
+    "**/Cargo.lock",
+    "**/*.snap",
+]

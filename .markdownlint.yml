@@ -1,0 +1,19 @@
+default: true
+
+# Tables and links in specs/ and AGENTS.md frequently exceed 80 chars.
+MD013: false
+
+# SDD templates place headings directly above lists and comments above tables.
+MD022: false
+MD032: false
+MD058: false
+
+# Allow repeated subheadings across different sections (e.g. Change log, Notes).
+MD024:
+  siblings_only: true
+
+# SDD templates contain HTML comments.
+MD033: false
+
+# Allow compact GFM table separator style (|---|---|).
+MD060: false

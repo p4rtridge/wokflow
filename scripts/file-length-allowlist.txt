@@ -1,0 +1,3 @@
+# Allowlist for scripts/check-file-length.sh
+# Format: one repo-relative .rs path per line; `#` starts a comment.
+# Entries are self-pruning: the check fails if a listed file is deleted or shrinks to <= 1500 code lines.
