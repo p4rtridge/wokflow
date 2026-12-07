@@ -76,5 +76,8 @@ doc:
 hooks:
     prek run --all-files
 
-# Run the full local verification pipeline in canonical order
-verify: fmt-check toml-check md-lint typos file-length binary-artifacts machete deny lint test doc
+# Run the per-loop agent verification pipeline in canonical order
+verify: fmt-check file-length lint test doc
+
+# Run TOML and dependency checks (when adding or changing deps or TOML files)
+verify-deps: toml-check machete deny

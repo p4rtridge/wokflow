@@ -12,24 +12,30 @@ Client-agnostic engineering handbook for humans and AI coding agents working in 
 
 ## Quick reference
 
-Run verification in this exact order (or invoke `just verify`):
+Run verification in this exact order on every change (or invoke `just verify`):
 
 ```sh
+# Formatting and lint
 cargo fmt --all -- --check
-taplo fmt --check
-markdownlint --config .markdownlint.yml --ignore-path .markdownlintignore '**/*.md'
-typos
 ./scripts/check-file-length.sh --check
-./scripts/check-binary-artifacts.sh --check
-cargo machete --with-metadata
-cargo deny check
 cargo clippy --all-features --all-targets -- -D warnings
+
+# Tests and docs
 cargo nextest run --workspace
 cargo test --workspace --doc
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 ```
 
-Run `prek run` before committing. If a required local tool is missing, report which check could not run rather than claiming it passed.
+When adding or changing dependencies or TOML files, also run (or invoke `just verify-deps`):
+
+```sh
+# Dependencies and TOML
+taplo fmt --check
+cargo machete --with-metadata
+cargo deny check
+```
+
+Run `prek run` before committing. `markdownlint`, `typos`, and `scripts/check-binary-artifacts.sh` are excluded from the agent loop (deferred to CI; individual `just` recipes and `prek` hooks remain available). If a required local tool is missing, report which check could not run rather than claiming it passed.
 
 ## Repository structure
 
