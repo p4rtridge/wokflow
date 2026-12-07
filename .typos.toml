@@ -11,6 +11,7 @@ rustdoc = "rustdoc"
 clippy = "clippy"
 rustfmt = "rustfmt"
 machete = "machete"
+lcov = "lcov"
 
 [files]
 extend-exclude = [
@@ -18,6 +19,8 @@ extend-exclude = [
     "target/**",
     ".codegraph/**",
     ".git/**",
+    "mutants.out*/**",
+    "lcov.info",
     "**/Cargo.lock",
     "**/*.snap",
 ]

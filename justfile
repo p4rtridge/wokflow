@@ -27,6 +27,14 @@ toml-fmt:
 toml-check:
     taplo fmt --check
 
+# Sort Cargo.toml tables without reformatting arrays (keeps taplo parity)
+sort:
+    cargo sort --no-format --workspace
+
+# Check Cargo.toml sorting without modifying files
+sort-check:
+    cargo sort --check --no-format --workspace
+
 # Lint Markdown files
 md-lint:
     markdownlint --config .markdownlint.yml --ignore-path .markdownlintignore '**/*.md'
@@ -72,6 +80,22 @@ doctest:
 doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
+# Run on-demand mutation testing (e.g. `just mutants -p <crate>`)
+mutants *ARGS:
+    cargo mutants {{ARGS}}
+
+# Run on-demand test coverage via cargo-llvm-cov + nextest
+cov:
+    cargo llvm-cov nextest --workspace
+
+# Generate local HTML coverage report via cargo-llvm-cov + nextest
+cov-html:
+    cargo llvm-cov nextest --workspace --html
+
+# Check all Cargo feature combinations via cargo-hack
+hack:
+    cargo hack check --workspace --feature-powerset --no-dev-deps
+
 # Run all pre-commit hooks across the repository
 hooks:
     prek run --all-files
@@ -80,4 +104,4 @@ hooks:
 verify: fmt-check file-length lint test doc
 
 # Run TOML and dependency checks (when adding or changing deps or TOML files)
-verify-deps: toml-check machete deny
+verify-deps: sort-check toml-check machete deny

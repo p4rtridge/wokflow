@@ -1,2 +1,4 @@
 /.codegraph
 /target
+/mutants.out*
+/lcov.info

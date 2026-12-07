@@ -1,0 +1,13 @@
+# cargo-mutants configuration
+# https://mutants.rs
+
+test_tool = "nextest"
+gitignore = true
+cap_lints = true
+
+exclude_globs = [
+    "ver1/**",
+    "examples/**",
+    "benches/**",
+    "tests/**",
+]

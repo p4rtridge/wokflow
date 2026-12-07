@@ -30,6 +30,7 @@ When adding or changing dependencies or TOML files, also run (or invoke `just ve
 
 ```sh
 # Dependencies and TOML
+cargo sort --check --no-format --workspace
 taplo fmt --check
 cargo machete --with-metadata
 cargo deny check
@@ -72,13 +73,25 @@ Exclude `ver1/` from agent context (do not read, search, or index it unless expl
 | `cargo-machete` | Unused dependency detection | `just machete` |
 | `cargo-deny` | Advisories, `MIT` license policy, bans, sources | `just deny` |
 | `cargo-nextest` | Process-isolated parallel test runner | `just test` |
+| `cargo-sort` | `Cargo.toml` section sorting (`--no-format`) | `pre-commit`, `just verify-deps` |
+| `cargo-mutants` | On-demand mutation testing (`.cargo/mutants.toml`) | `just mutants` |
+| `cargo-llvm-cov` | On-demand LLVM coverage with `nextest` | `just cov`, `just cov-html` |
+| `cargo-hack` | On-demand Cargo feature-powerset check | `just hack` |
+| `bacon` | Optional personal terminal watch-mode runner (`bacon.toml`) | `bacon` |
 
 One-time developer setup (run explicitly by the user, never silently by an agent):
 
 ```sh
-cargo install prek just taplo-cli typos-cli cargo-machete cargo-deny cargo-nextest --locked
+cargo install prek just taplo-cli typos-cli cargo-sort cargo-machete cargo-deny cargo-nextest --locked
 npm install -g markdownlint-cli
 prek install
+```
+
+Optional Tier 2 quality and watch-mode tools (install on demand):
+
+```sh
+cargo install cargo-mutants cargo-llvm-cov cargo-hack bacon --locked
+rustup component add llvm-tools-preview
 ```
 
 ## Pitfalls
@@ -87,4 +100,4 @@ prek install
 - **Strict `MIT`-only license policy in `deny.toml`:** Dual-licensed `MIT OR Apache-2.0` crates pass automatically, but `Apache-2.0`-only, `BSD`, or `Unicode-3.0` transitive crates will fail `cargo deny check` until explicitly approved and added to `deny.toml`.
 - **Empty virtual workspace (`members = []`):** Until the first crate is added to `Cargo.toml`, Cargo build/lint/test commands have no targets. Rust `prek` hooks trigger only on `types: [rust]`, so non-Rust commits remain green.
 - **Excluded `ver1/` worktree:** `ver1/` is an archived untracked git worktree excluded from agent context and all harness checks. Do not read, search, or modify `ver1/` unless explicitly asked, and keep `ver1/` exclusions intact.
-- **Future `cargo-sort` compatibility:** If `cargo-sort` is ever added later, always pass `--no-format` (`cargo sort --no-format --workspace`) so it does not fight `taplo` over multi-line arrays.
+- **`cargo-sort` requires `--no-format`:** Always pass `--no-format` (`cargo sort --no-format --workspace`) so it does not flatten multi-line arrays and fight `taplo`.

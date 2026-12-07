@@ -3,7 +3,7 @@
 
 default_stages: [pre-commit]
 default_install_hook_types: [pre-commit, pre-push]
-exclude: ^(ver1|target|\.codegraph)/
+exclude: ^(ver1|target|\.codegraph|mutants\.out)/
 
 repos:
   # Standard hygiene hooks (prek runs these natively in Rust without Python)
@@ -60,6 +60,13 @@ repos:
         entry: cargo fmt --all -- --check
         language: system
         types: [rust]
+        pass_filenames: false
+
+      - id: cargo-sort
+        name: cargo sort
+        entry: cargo sort --check --no-format --workspace
+        language: system
+        files: (^|/)Cargo\.toml$
         pass_filenames: false
 
       - id: cargo-clippy
