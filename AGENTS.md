@@ -77,7 +77,6 @@ Exclude `ver1/` from agent context (do not read, search, or index it unless expl
 | `cargo-mutants` | On-demand mutation testing (`.cargo/mutants.toml`) | `just mutants` |
 | `cargo-llvm-cov` | On-demand LLVM coverage with `nextest` | `just cov`, `just cov-html` |
 | `cargo-hack` | On-demand Cargo feature-powerset check | `just hack` |
-| `bacon` | Optional personal terminal watch-mode runner (`bacon.toml`) | `bacon` |
 
 One-time developer setup (run explicitly by the user, never silently by an agent):
 
@@ -87,10 +86,10 @@ npm install -g markdownlint-cli
 prek install
 ```
 
-Optional Tier 2 quality and watch-mode tools (install on demand):
+Optional Tier 2 quality tools (install on demand):
 
 ```sh
-cargo install cargo-mutants cargo-llvm-cov cargo-hack bacon --locked
+cargo install cargo-mutants cargo-llvm-cov cargo-hack --locked
 rustup component add llvm-tools-preview
 ```
 
