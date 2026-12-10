@@ -2,7 +2,7 @@
 
 - **Version:** 1.0
 - **Based on spec version:** 1.0
-- **Status:** draft (awaiting approval)
+- **Status:** approved on 2026-12-10
 
 ## Approach
 
@@ -67,6 +67,7 @@ Implement `wokflow` as a two-crate Rust workspace (`crates/wokflow` for the runt
   - `pub fn plan_for<Output: 'static>() -> &'static Plan<N>` (bound: `Self: Producer<Output>`)
   - `pub fn run<Output: 'static>() -> Result<Output, ExecutionError>` (bound: `Self: Producer<Output>`)
 - **Enriched error type (`FR-014`, `AC-018`):**
+
   ```rust
   #[derive(Debug, Clone, PartialEq, Eq)]
   pub enum ExecutionError {
@@ -94,6 +95,7 @@ Implement `wokflow` as a two-crate Rust workspace (`crates/wokflow` for the runt
       },
   }
   ```
+
   Implements `std::fmt::Display` and `std::error::Error`. When constructed during workflow execution, `workflow`, `module`, `slot_count`, and `declared_output` are populated from the workflow's static metadata (`CompiledWorkflow::NAME` and `CompiledWorkflow::MODULES`).
 
 ### Hidden Macro Support (`wokflow::__private`)
@@ -133,7 +135,7 @@ Every requirement maps to failing-first tests across all layers specified in `NF
 
 ## Constitution check
 
-- [ ] Complies with every rule in `.specify/memory/constitution.md` (pending user approval of the exceptions/items below; note `.specify/memory/constitution.md` still has unfilled template placeholders).
+- [x] Complies with every rule in `.specify/memory/constitution.md` (plan and items 1 and 3 approved on 2026-12-10; item 2 for `deny.toml` remains conditional on explicit user approval if `cargo deny check` reports non-MIT transitive dev-dependencies; note `.specify/memory/constitution.md` still has unfilled template placeholders).
 - **Explicit approvals requested before implementation (per `constitution.md` & `AGENTS.md`):**
   1. **New Cargo dependencies:**
      - `crates/macros` `[dependencies]`: `proc-macro2`, `quote`, `syn` (`MIT OR Apache-2.0`).
@@ -149,4 +151,4 @@ Because the root workspace currently has `members = []` and no production crates
 
 | Version | Date | Level | What changed and why | Affects | Approved on |
 |---|---|---|---|---|---|
-| 1.0 | 2026-12-08 | initial | First version based on approved spec 1.0 | All files | |
+| 1.0 | 2026-12-08 | initial | First version based on approved spec 1.0 | All files | 2026-12-10 |
