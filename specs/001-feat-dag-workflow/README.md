@@ -2,7 +2,7 @@
 
 - **Type:** feat
 - **Created:** 2026-12-08
-- **Current phase:** 04-implement
+- **Current phase:** done
 - **Summary:** Compile-time DAG workflow library in Rust with type-inferred dependencies, graph validation, inspectable topological plans, and synchronous target execution.
 
 ## Phase gates
@@ -13,7 +13,7 @@
 | 01-specify | approved | 2026-12-08 | spec 1.0 |
 | 02-plan | approved | 2026-12-10 | plan 1.0 |
 | 03-tasks | approved | 2026-12-10 | tasks built from plan 1.0 |
-| 04-implement | in progress | | |
+| 04-implement | approved | 2026-12-12 | T001–T023 verified in verification.md |
 
 Status values: `not started`, `in progress`, `awaiting approval`, `approved`, `skipped`.
 In Notes, record the version that was approved, for example `plan 2.0`.

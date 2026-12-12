@@ -1,0 +1,7 @@
+error[E0080]: evaluation panicked: workflow `UnrelatedInvalidWorkflow` contains a dependency cycle involving `bad_cycle_a`
+  --> tests/ui/fail/unrelated_invalid.rs:28:1
+   |
+28 | / workflow! {
+29 | |     UnrelatedInvalidWorkflow { valid_source, valid_target, bad_cycle_a, bad_cycle_b }
+30 | | }
+   | |_^ evaluation of `_` failed here

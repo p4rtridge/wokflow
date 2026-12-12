@@ -1,0 +1,5 @@
+error: #[wokflow::module] does not support `&'static` inputs; use an elided shared reference (`&T`)
+ --> tests/ui/fail/static_input.rs:7:19
+  |
+7 | fn bad_static(d: &'static Data) -> Out {
+  |                   ^^^^^^^

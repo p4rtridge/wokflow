@@ -1,0 +1,5 @@
+error: workflow `EmptyWorkflow` is empty; declare at least one module
+ --> tests/ui/fail/empty_workflow.rs:4:5
+  |
+4 |     EmptyWorkflow {}
+  |     ^^^^^^^^^^^^^

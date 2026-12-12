@@ -7,4 +7,4 @@ Phases: `00-explore`, `01-specify`, `02-plan`, `03-tasks`, `04-implement`, `done
 
 | ID | Type | Phase | Status | Created |
 |---|---|---|---|---|
-| 001-feat-dag-workflow | feat | 04-implement | in progress | 2026-12-08 |
+| 001-feat-dag-workflow | feat | done | done | 2026-12-08 |

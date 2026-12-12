@@ -1,0 +1,11 @@
+error[E0119]: conflicting implementations of trait `wokflow::__private::Producer<Value, _>` for type `RepeatedModuleWorkflow`
+  --> tests/ui/fail/repeated_module.rs:16:1
+   |
+16 | / workflow! {
+17 | |     RepeatedModuleWorkflow { make_value, make_value, consume_value }
+   | |                          ^
+   | |                          |
+   | |__________________________first implementation here
+   |                            conflicting implementation for `RepeatedModuleWorkflow`
+   |
+   = note: this error originates in the macro `workflow` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,23 @@
+error[E0119]: conflicting implementations of trait `wokflow::__private::Producer<Shared, _>` for type `DirectDuplicateWorkflow`
+  --> tests/ui/fail/duplicate_output.rs:27:1
+   |
+27 | / workflow! {
+28 | |     DirectDuplicateWorkflow { first_producer, second_producer, consume_shared }
+   | |                           ^
+   | |                           |
+   | |___________________________first implementation here
+   |                             conflicting implementation for `DirectDuplicateWorkflow`
+   |
+   = note: this error originates in the macro `workflow` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0119]: conflicting implementations of trait `wokflow::__private::Producer<Shared, _>` for type `AliasDuplicateWorkflow`
+  --> tests/ui/fail/duplicate_output.rs:31:1
+   |
+31 | / workflow! {
+32 | |     AliasDuplicateWorkflow { first_producer, alias_producer, consume_shared }
+   | |                          ^
+   | |                          |
+   | |__________________________first implementation here
+   |                            conflicting implementation for `AliasDuplicateWorkflow`
+   |
+   = note: this error originates in the macro `workflow` (in Nightly builds, run with -Z macro-backtrace for more info)

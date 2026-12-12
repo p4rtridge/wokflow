@@ -1,0 +1,13 @@
+error[E0573]: cannot find type `plain_unannotated` in this scope
+  --> tests/ui/fail/invalid_module.rs:10:27
+   |
+10 |     UnannotatedWorkflow { plain_unannotated }
+   |                           ^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+   = note: a function named `plain_unannotated` exists in another namespace
+
+error[E0425]: cannot find type `does_not_exist` in this scope
+  --> tests/ui/fail/invalid_module.rs:14:26
+   |
+14 |     UnresolvedWorkflow { does_not_exist }
+   |                          ^^^^^^^^^^^^^^ not found in this scope

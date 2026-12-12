@@ -1,0 +1,61 @@
+error[E0277]: workflow `MissingTransitiveWorkflow` has no producer for `MissingRoot` required by `make_middle`
+  --> tests/ui/fail/missing_transitive.rs:18:44
+   |
+18 |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   |                                            ^^^^^^^^^^^ no module in `MissingTransitiveWorkflow` produces `MissingRoot`
+   |
+help: the trait `wokflow::__private::Producer<MissingRoot, make_middle>` is not implemented for `MissingTransitiveWorkflow`
+  --> tests/ui/fail/missing_transitive.rs:17:1
+   |
+17 | / workflow! {
+18 | |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   | |_____________________________^
+   = note: add a `#[wokflow::module]` function returning `MissingRoot` to `MissingTransitiveWorkflow`
+help: `MissingTransitiveWorkflow` implements trait `wokflow::__private::Producer<T, Consumer>`
+  --> tests/ui/fail/missing_transitive.rs:17:1
+   |
+17 | / workflow! {
+18 | |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   | |                             ^
+   | |                             |
+   | |_____________________________`wokflow::__private::Producer<Leaf, __WokflowConsumer>`
+   |                               `wokflow::__private::Producer<Middle, __WokflowConsumer>`
+note: required for `make_middle` to implement `wokflow::__private::Dependencies<MissingTransitiveWorkflow>`
+  --> tests/ui/fail/missing_transitive.rs:7:1
+   |
+ 7 | #[module]
+   | ^^^^^^^^^ unsatisfied trait bound introduced here
+ 8 | fn make_middle(root: &MissingRoot) -> Middle {
+   |    ^^^^^^^^^^^
+   = note: this error originates in the macro `workflow` which comes from the expansion of the attribute macro `module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: workflow `MissingTransitiveWorkflow` has no producer for `MissingRoot` required by `make_middle`
+  --> tests/ui/fail/missing_transitive.rs:18:44
+   |
+18 |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   |                                            ^^^^^^^^^^^ no module in `MissingTransitiveWorkflow` produces `MissingRoot`
+   |
+help: the trait `wokflow::__private::Producer<MissingRoot, make_middle>` is not implemented for `MissingTransitiveWorkflow`
+  --> tests/ui/fail/missing_transitive.rs:17:1
+   |
+17 | / workflow! {
+18 | |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   | |_____________________________^
+   = note: add a `#[wokflow::module]` function returning `MissingRoot` to `MissingTransitiveWorkflow`
+help: `MissingTransitiveWorkflow` implements trait `wokflow::__private::Producer<T, Consumer>`
+  --> tests/ui/fail/missing_transitive.rs:17:1
+   |
+17 | / workflow! {
+18 | |     MissingTransitiveWorkflow { make_leaf, make_middle }
+   | |                             ^
+   | |                             |
+   | |_____________________________`wokflow::__private::Producer<Leaf, __WokflowConsumer>`
+   |                               `wokflow::__private::Producer<Middle, __WokflowConsumer>`
+note: required for `make_middle` to implement `wokflow::__private::Invoke<MissingTransitiveWorkflow>`
+  --> tests/ui/fail/missing_transitive.rs:7:1
+   |
+ 7 | #[module]
+   | ^^^^^^^^^ unsatisfied trait bound introduced here
+ 8 | fn make_middle(root: &MissingRoot) -> Middle {
+   |    ^^^^^^^^^^^
+   = note: this error originates in the macro `workflow` which comes from the expansion of the attribute macro `module` (in Nightly builds, run with -Z macro-backtrace for more info)

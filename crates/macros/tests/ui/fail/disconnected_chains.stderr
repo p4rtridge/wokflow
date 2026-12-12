@@ -1,0 +1,7 @@
+error[E0080]: evaluation panicked: workflow `DisconnectedChainsWorkflow` is disconnected: all declared modules must form a single weakly connected graph
+  --> tests/ui/fail/disconnected_chains.rs:28:1
+   |
+28 | / workflow! {
+29 | |     DisconnectedChainsWorkflow { make_a, make_b, make_c, make_d }
+30 | | }
+   | |_^ evaluation of `_` failed here

@@ -1,0 +1,7 @@
+error[E0080]: evaluation panicked: workflow `SelfCycleWorkflow` contains a dependency cycle involving `self_loop`
+  --> tests/ui/fail/self_cycle.rs:10:1
+   |
+10 | / workflow! {
+11 | |     SelfCycleWorkflow { self_loop }
+12 | | }
+   | |_^ evaluation of `_` failed here

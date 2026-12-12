@@ -1,4 +1,4 @@
-//! Compile-time DAG workflow library.
+#![doc = include_str!("../../../README.md")]
 
 mod error;
 mod module;
@@ -8,6 +8,7 @@ mod runtime;
 pub use error::ExecutionError;
 pub use module::ModuleInfo;
 pub use planner::Plan;
+pub use wokflow_macros::{module, workflow};
 
 #[doc(hidden)]
 pub mod __private {

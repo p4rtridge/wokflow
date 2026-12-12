@@ -1,0 +1,48 @@
+error: #[wokflow::module] does not support `async` functions
+ --> tests/ui/fail/unsupported_functions.rs:6:1
+  |
+6 | async fn bad_async() -> Data {
+  | ^^^^^
+
+error: #[wokflow::module] does not support `unsafe` functions
+  --> tests/ui/fail/unsupported_functions.rs:11:1
+   |
+11 | unsafe fn bad_unsafe() -> Data {
+   | ^^^^^^
+
+error: #[wokflow::module] only supports functions with the default Rust ABI
+  --> tests/ui/fail/unsupported_functions.rs:16:1
+   |
+16 | extern "C" fn bad_abi() -> Data {
+   | ^^^^^^^^^^
+
+error: #[wokflow::module] does not support variadic functions
+  --> tests/ui/fail/unsupported_functions.rs:21:27
+   |
+21 | fn bad_variadic(d: &Data, _: ...) -> Data {
+   |                           ^^^^^^
+
+error: #[wokflow::module] does not support generic functions
+  --> tests/ui/fail/unsupported_functions.rs:26:15
+   |
+26 | fn bad_generic<T>() -> Data {
+   |               ^^^
+
+error: #[wokflow::module] does not support functions with a `where` clause
+  --> tests/ui/fail/unsupported_functions.rs:32:1
+   |
+32 | / where
+33 | |     Data: Sized,
+   | |________________^
+
+error: #[wokflow::module] cannot return a borrowed reference; return an owned `'static` type
+  --> tests/ui/fail/unsupported_functions.rs:39:37
+   |
+39 | fn bad_borrowed_return(d: &Data) -> &Data {
+   |                                     ^^^^^
+
+error: #[wokflow::module] does not support methods with a `self` receiver
+  --> tests/ui/fail/unsupported_functions.rs:47:21
+   |
+47 |     fn bad_receiver(&self) -> Data {
+   |                     ^^^^^

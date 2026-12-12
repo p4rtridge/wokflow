@@ -1,0 +1,11 @@
+error: #[wokflow::module] inputs must be shared references (`&T`)
+ --> tests/ui/fail/unsupported_inputs.rs:7:17
+  |
+7 | fn bad_owned(d: Data) -> Out {
+  |                 ^^^^
+
+error: #[wokflow::module] does not support mutable reference inputs (`&mut T`); use shared references (`&T`)
+  --> tests/ui/fail/unsupported_inputs.rs:12:19
+   |
+12 | fn bad_mut_ref(d: &mut Data) -> Out {
+   |                   ^^^^^^^^^

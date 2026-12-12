@@ -1,0 +1,23 @@
+error[E0277]: workflow `ValidWorkflow` has no producer for `Unproduced` required by `wokflow::__private::RequestedOutput`
+  --> tests/ui/fail/missing_plan_target.rs:16:39
+   |
+16 |     let _ = ValidWorkflow::plan_for::<Unproduced>();
+   |                                       ^^^^^^^^^^ no module in `ValidWorkflow` produces `Unproduced`
+   |
+   = note: add a `#[wokflow::module]` function returning `Unproduced` to `ValidWorkflow`
+help: the trait `Producer<Unproduced, RequestedOutput>` is not implemented for `ValidWorkflow`
+      but trait `Producer<Produced, RequestedOutput>` is implemented for it
+  --> tests/ui/fail/missing_plan_target.rs:11:1
+   |
+11 | / workflow! {
+12 | |     ValidWorkflow { make_produced }
+   | |_________________^
+   = help: for that trait implementation, expected `Produced`, found `Unproduced`
+note: required by a bound in `ValidWorkflow::plan_for`
+  --> tests/ui/fail/missing_plan_target.rs:11:1
+   |
+11 | / workflow! {
+12 | |     ValidWorkflow { make_produced }
+13 | | }
+   | |_^ required by this bound in `ValidWorkflow::plan_for`
+   = note: this error originates in the macro `workflow` (in Nightly builds, run with -Z macro-backtrace for more info)
