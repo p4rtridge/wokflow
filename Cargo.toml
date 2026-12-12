@@ -3,7 +3,6 @@ members = [
     "crates/macros",
     "crates/wokflow",
 ]
-exclude = ["ver1"]
 resolver = "3"
 
 [workspace.package]

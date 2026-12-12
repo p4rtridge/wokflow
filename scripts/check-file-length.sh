@@ -60,7 +60,7 @@ esac
 
 is_excluded() {
     case "$1" in
-        ver1/*|./ver1/*|target/*|./target/*|.git/*|./.git/*|.codegraph/*|./.codegraph/*)
+        target/*|./target/*|.git/*|./.git/*|.codegraph/*|./.codegraph/*)
             return 0
             ;;
         *)

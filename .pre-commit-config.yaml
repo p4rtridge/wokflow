@@ -3,7 +3,7 @@
 
 default_stages: [pre-commit]
 default_install_hook_types: [pre-commit, pre-push]
-exclude: ^(ver1|target|\.codegraph|mutants\.out)/
+exclude: ^(target|\.codegraph|mutants\.out)/
 
 repos:
   # Standard hygiene hooks (prek runs these natively in Rust without Python)

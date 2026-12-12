@@ -22,7 +22,6 @@ include = [
 ]
 
 exclude = [
-    "ver1/**",
     "target/**",
     ".codegraph/**",
     ".git/**",

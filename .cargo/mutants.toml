@@ -6,7 +6,6 @@ gitignore = true
 cap_lints = true
 
 exclude_globs = [
-    "ver1/**",
     "examples/**",
     "benches/**",
     "tests/**",

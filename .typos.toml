@@ -15,7 +15,6 @@ lcov = "lcov"
 
 [files]
 extend-exclude = [
-    "ver1/**",
     "target/**",
     ".codegraph/**",
     ".git/**",
