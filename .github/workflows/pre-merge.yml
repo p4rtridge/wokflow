@@ -1,0 +1,329 @@
+name: Pre-merge
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+
+jobs:
+  repo-hygiene:
+    name: Common / Repo hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install prek
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: prek
+          checksum: true
+          fallback: none
+
+      - name: Check YAML, whitespace, EOF newlines, and line endings
+        run: prek run --all-files check-yaml trailing-whitespace end-of-file-fixer mixed-line-ending
+
+      - name: Check Rust file length limit
+        run: ./scripts/check-file-length.sh --check
+
+      - name: Check for binary artifacts
+        run: ./scripts/check-binary-artifacts.sh --check
+
+  toml-format:
+    name: Common / TOML format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install taplo
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: taplo
+          checksum: true
+          fallback: none
+
+      - name: Check TOML formatting
+        run: taplo fmt --check
+
+  markdown:
+    name: Common / Markdown lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install markdownlint-cli
+        run: npm install -g markdownlint-cli@0.50.1
+
+      - name: Lint Markdown files
+        run: markdownlint --config .markdownlint.yml --ignore-path .markdownlintignore '**/*.md'
+
+  typos:
+    name: Common / Typos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FORCE_COLOR: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check spelling
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+
+  rust-fmt-sort:
+    name: Rust / Format & sort
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          read-cache: "false"
+          tools: cargo-sort
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check Cargo.toml sorting
+        run: cargo sort --check --no-format --workspace
+
+  rust-deps:
+    name: Rust / Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          read-cache: "false"
+          tools: cargo-machete, cargo-deny
+
+      - name: Check unused dependencies
+        run: cargo machete --with-metadata
+
+      - name: Check advisories, licenses, bans, and sources
+        run: cargo deny check
+
+  rust-clippy:
+    name: Rust / Clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          save-cache: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+
+      - name: Run Clippy
+        run: cargo clippy --all-features --all-targets -- -D warnings
+
+  rust-test:
+    name: Rust / Tests & doctests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          tools: cargo-nextest
+          save-cache: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+
+      - name: Run workspace tests
+        run: cargo nextest run --workspace --profile ci
+
+      - name: Run doctests
+        run: cargo test --workspace --doc
+
+  rust-doc:
+    name: Rust / Rustdoc
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+
+      - name: Build rustdoc
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --all-features
+
+  rust-hack:
+    name: Rust / Feature powerset
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          tools: cargo-hack
+
+      - name: Check feature powerset
+        run: cargo hack check --workspace --feature-powerset --no-dev-deps
+
+  finalize_pr:
+    name: Pre-merge gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    needs:
+      - repo-hygiene
+      - toml-format
+      - markdown
+      - typos
+      - rust-fmt-sort
+      - rust-deps
+      - rust-clippy
+      - rust-test
+      - rust-doc
+      - rust-hack
+    if: ${{ !cancelled() }}
+    steps:
+      # Timing lookup only populates the summary table; API errors must not block the gate.
+      - name: Get job execution times
+        id: times
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+
+            const formatDuration = (ms) => {
+              const seconds = Math.floor(ms / 1000);
+              return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+            };
+
+            const tracked = {
+              repo_hygiene: 'Common / Repo hygiene',
+              toml_format: 'Common / TOML format',
+              markdown: 'Common / Markdown lint',
+              typos: 'Common / Typos',
+              rust_fmt_sort: 'Rust / Format & sort',
+              rust_deps: 'Rust / Dependency audit',
+              rust_clippy: 'Rust / Clippy',
+              rust_test: 'Rust / Tests & doctests',
+              rust_doc: 'Rust / Rustdoc',
+              rust_hack: 'Rust / Feature powerset',
+            };
+
+            for (const [key, label] of Object.entries(tracked)) {
+              const match = jobs.find(
+                (job) => job.name === label && job.started_at && job.completed_at,
+              );
+              const duration = match
+                ? formatDuration(new Date(match.completed_at) - new Date(match.started_at))
+                : '-';
+              core.setOutput(`${key}_time`, duration);
+            }
+
+            let earliestStart = null;
+            let latestEnd = null;
+            for (const job of jobs) {
+              if (job.started_at) {
+                const start = new Date(job.started_at);
+                if (!earliestStart || start < earliestStart) earliestStart = start;
+              }
+              if (job.completed_at) {
+                const end = new Date(job.completed_at);
+                if (!latestEnd || end > latestEnd) latestEnd = end;
+              }
+            }
+            const total = earliestStart && latestEnd
+              ? formatDuration(latestEnd - earliestStart)
+              : '-';
+            core.setOutput('total_time', total);
+
+      - name: Check status
+        env:
+          NEEDS_RESULTS: ${{ join(needs.*.result, ' ') }}
+          RES_REPO_HYGIENE: ${{ needs.repo-hygiene.result }}
+          RES_TOML_FORMAT: ${{ needs.toml-format.result }}
+          RES_MARKDOWN: ${{ needs.markdown.result }}
+          RES_TYPOS: ${{ needs.typos.result }}
+          RES_RUST_FMT_SORT: ${{ needs.rust-fmt-sort.result }}
+          RES_RUST_DEPS: ${{ needs.rust-deps.result }}
+          RES_RUST_CLIPPY: ${{ needs.rust-clippy.result }}
+          RES_RUST_TEST: ${{ needs.rust-test.result }}
+          RES_RUST_DOC: ${{ needs.rust-doc.result }}
+          RES_RUST_HACK: ${{ needs.rust-hack.result }}
+          TIME_REPO_HYGIENE: ${{ steps.times.outputs.repo_hygiene_time || '-' }}
+          TIME_TOML_FORMAT: ${{ steps.times.outputs.toml_format_time || '-' }}
+          TIME_MARKDOWN: ${{ steps.times.outputs.markdown_time || '-' }}
+          TIME_TYPOS: ${{ steps.times.outputs.typos_time || '-' }}
+          TIME_RUST_FMT_SORT: ${{ steps.times.outputs.rust_fmt_sort_time || '-' }}
+          TIME_RUST_DEPS: ${{ steps.times.outputs.rust_deps_time || '-' }}
+          TIME_RUST_CLIPPY: ${{ steps.times.outputs.rust_clippy_time || '-' }}
+          TIME_RUST_TEST: ${{ steps.times.outputs.rust_test_time || '-' }}
+          TIME_RUST_DOC: ${{ steps.times.outputs.rust_doc_time || '-' }}
+          TIME_RUST_HACK: ${{ steps.times.outputs.rust_hack_time || '-' }}
+          TIME_TOTAL: ${{ steps.times.outputs.total_time || '-' }}
+        run: |
+          set -euo pipefail
+
+          format_status() {
+            case "$1" in
+              success)   echo "PASS" ;;
+              failure)   echo "FAIL" ;;
+              cancelled) echo "CANCELLED" ;;
+              skipped)   echo "SKIPPED" ;;
+              *)         echo "$1" ;;
+            esac
+          }
+
+          {
+            echo "## Pre-merge Summary"
+            echo ""
+            echo "| Check | Status | Duration |"
+            echo "|---|---|---|"
+            echo "| Common / Repo hygiene | $(format_status "$RES_REPO_HYGIENE") | $TIME_REPO_HYGIENE |"
+            echo "| Common / TOML format | $(format_status "$RES_TOML_FORMAT") | $TIME_TOML_FORMAT |"
+            echo "| Common / Markdown lint | $(format_status "$RES_MARKDOWN") | $TIME_MARKDOWN |"
+            echo "| Common / Typos | $(format_status "$RES_TYPOS") | $TIME_TYPOS |"
+            echo "| Rust / Format & sort | $(format_status "$RES_RUST_FMT_SORT") | $TIME_RUST_FMT_SORT |"
+            echo "| Rust / Dependency audit | $(format_status "$RES_RUST_DEPS") | $TIME_RUST_DEPS |"
+            echo "| Rust / Clippy | $(format_status "$RES_RUST_CLIPPY") | $TIME_RUST_CLIPPY |"
+            echo "| Rust / Tests & doctests | $(format_status "$RES_RUST_TEST") | $TIME_RUST_TEST |"
+            echo "| Rust / Rustdoc | $(format_status "$RES_RUST_DOC") | $TIME_RUST_DOC |"
+            echo "| Rust / Feature powerset | $(format_status "$RES_RUST_HACK") | $TIME_RUST_HACK |"
+            echo ""
+            echo "**Total workflow time:** $TIME_TOTAL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Only `success` and `skipped` pass; catch failure, cancelled, and abandoned jobs.
+          not_passed=""
+          for result in $NEEDS_RESULTS; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              not_passed+=" $result"
+            fi
+          done
+
+          if [[ -n "$not_passed" ]]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**Result:** Failed (non-passing job outcomes:${not_passed})." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Result:** Passed." >> "$GITHUB_STEP_SUMMARY"

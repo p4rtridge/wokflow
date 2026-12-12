@@ -1,0 +1,78 @@
+name: setup-rust
+description: Setup pinned Rust toolchain, Cargo CI settings, rust-cache, and optional CLI tools
+
+inputs:
+  tools:
+    description: "Whitespace- or comma-separated tools to install via taiki-e/install-action"
+    required: false
+    default: ""
+  read-cache:
+    description: "Whether to restore Swatinem/rust-cache"
+    required: false
+    default: "true"
+  save-cache:
+    description: "Whether to save Swatinem/rust-cache"
+    required: false
+    default: "false"
+  shared-key:
+    description: "Shared rust-cache key across jobs"
+    required: false
+    default: "dev"
+  llvm-tools:
+    description: "Whether to install the llvm-tools-preview rustup component"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Rust toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! command -v rustup >/dev/null 2>&1; then
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 5 --retry-all-errors https://sh.rustup.rs \
+            | sh -s -- -y --no-modify-path --default-toolchain none
+          export PATH="$HOME/.cargo/bin:$PATH"
+        fi
+        rustup show
+        # rust-cache hashes every installed toolchain; prune unused runner defaults.
+        active_toolchain=$(rustup show active-toolchain)
+        active_toolchain=${active_toolchain%% *}
+        while IFS= read -r toolchain; do
+          if [[ -n "$toolchain" && "$toolchain" != "$active_toolchain" ]]; then
+            rustup toolchain uninstall "$toolchain"
+          fi
+        done < <(rustup toolchain list --quiet)
+        mkdir -p "$HOME/.cargo/bin"
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+    - name: Install llvm-tools-preview
+      if: inputs.llvm-tools == 'true'
+      shell: bash
+      run: rustup component add llvm-tools-preview
+
+    - name: Configure Cargo for CI
+      shell: bash
+      run: |
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        echo "CARGO_PROFILE_DEV_DEBUG=0" >> "$GITHUB_ENV"
+        echo "CARGO_PROFILE_TEST_DEBUG=0" >> "$GITHUB_ENV"
+        echo "CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse" >> "$GITHUB_ENV"
+        echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+
+    - name: Setup Rust cache
+      if: inputs.read-cache == 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: ${{ inputs.shared-key }}
+        cache-workspace-crates: "false"
+        save-if: ${{ inputs.save-cache == 'true' }}
+
+    - name: Install CLI tools
+      if: inputs.tools != ''
+      uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      with:
+        tool: ${{ inputs.tools }}
+        checksum: true
+        fallback: none
