@@ -1,6 +1,6 @@
 //! Expansion and validation for `wokflow::workflow!`.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
@@ -11,6 +11,10 @@ pub fn expand(input: TokenStream) -> syn::Result<TokenStream> {
     let vis = &decl.vis;
     let name = &decl.name;
     let name_str = name.to_string();
+    // Anchor only `struct #name` to the user's span so IDE macro descent does
+    // not multiply implementation counts across every generated impl block.
+    let mut internal_name = name.clone();
+    internal_name.set_span(Span::call_site());
 
     if decl.modules.is_empty() {
         return Err(syn::Error::new(
@@ -44,35 +48,36 @@ pub fn expand(input: TokenStream) -> syn::Result<TokenStream> {
                 ::wokflow::__private::Producer<
                     <#mod_paths as ::wokflow::__private::ModuleMetadata>::Output,
                     __WokflowConsumer,
-                > for #name
+                > for #internal_name
             {
                 const MODULE_INDEX: usize = #indices;
             }
         )*
 
-        impl ::wokflow::__private::CompiledWorkflow for #name {
+        impl ::wokflow::__private::CompiledWorkflow for #internal_name {
             const NAME: &'static str = #name_str;
             const MODULES: &'static [::wokflow::ModuleInfo] = &[
                 #(<#mod_paths as ::wokflow::__private::ModuleMetadata>::INFO),*
             ];
         }
 
-        impl ::wokflow::__private::OrderAccess<#count> for #name {
+        impl ::wokflow::__private::OrderAccess<#count> for #internal_name {
             const DEPS: [&'static [usize]; #count] = [
-                #(<#mod_paths as ::wokflow::__private::Dependencies<#name>>::DEPS),*
+                #(<#mod_paths as ::wokflow::__private::Dependencies<Self>>::DEPS),*
             ];
         }
 
-        impl ::wokflow::__private::ExecutableWorkflow for #name {
+        impl ::wokflow::__private::ExecutableWorkflow for #internal_name {
             const INVOKERS: &'static [::wokflow::__private::Invoker] = &[
-                #(<#mod_paths as ::wokflow::__private::Invoke<#name>>::invoke),*
+                #(<#mod_paths as ::wokflow::__private::Invoke<Self>>::invoke),*
             ];
         }
 
         const _: () = {
-            let _ = <#name as ::wokflow::__private::ExecutableWorkflow>::INVOKERS;
+            let _ = <#internal_name as ::wokflow::__private::ExecutableWorkflow>::INVOKERS;
             if let ::core::option::Option::Some(cycle_idx) =
-                <#name as ::wokflow::__private::OrderAccess<#count>>::COMPILE_RESULT.cycle_node
+                <#internal_name as ::wokflow::__private::OrderAccess<#count>>::COMPILE_RESULT
+                    .cycle_node
             {
                 match cycle_idx {
                     #(
@@ -82,13 +87,13 @@ pub fn expand(input: TokenStream) -> syn::Result<TokenStream> {
                 }
             }
             if !::wokflow::__private::is_connected(
-                &<#name as ::wokflow::__private::OrderAccess<#count>>::DEPS,
+                &<#internal_name as ::wokflow::__private::OrderAccess<#count>>::DEPS,
             ) {
                 ::core::panic!(#disconnected_msg);
             }
         };
 
-        impl #name {
+        impl #internal_name {
             const __WOKFLOW_WHOLE_PLAN: ::wokflow::Plan<#count> = ::wokflow::Plan::new(
                 <Self as ::wokflow::__private::OrderAccess<#count>>::WHOLE_ORDER,
                 #count,
@@ -214,6 +219,25 @@ mod tests {
         assert!(
             !rendered.contains("pub struct PrivateFlow"),
             "got: {rendered}"
+        );
+    }
+
+    #[test]
+    fn uses_self_in_trait_impls_and_supports_raw_identifiers() {
+        let output = expand(quote! {
+            r#RawFlow { r#match }
+        })
+        .expect("raw-identifier workflow must expand");
+
+        let rendered = output.to_string();
+        assert!(rendered.contains("struct r#RawFlow"), "got: {rendered}");
+        assert!(
+            rendered.contains("Dependencies < Self >"),
+            "expected OrderAccess to reference Dependencies<Self>, got: {rendered}"
+        );
+        assert!(
+            rendered.contains("Invoke < Self >"),
+            "expected ExecutableWorkflow to reference Invoke<Self>, got: {rendered}"
         );
     }
 }

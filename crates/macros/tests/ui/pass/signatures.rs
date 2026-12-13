@@ -23,6 +23,7 @@ mod types {
     pub struct T16(pub u32);
     pub struct T17(pub u32);
     pub struct Sum17(pub u32);
+    pub struct RawOut(pub u32);
 }
 
 mod producers {
@@ -141,6 +142,15 @@ workflow! {
     }
 }
 
+#[module]
+fn r#match() -> types::RawOut {
+    types::RawOut(99)
+}
+
+workflow! {
+    r#RawFlow { r#match }
+}
+
 fn main() {
     // Annotated functions remain directly callable.
     let direct_a = aliased_wrap_a();
@@ -150,4 +160,5 @@ fn main() {
     assert_eq!(AliasAndAttrWorkflow::run::<Vec<u32>>().unwrap(), vec![10, 7]);
     AliasAndAttrWorkflow::run::<()>().unwrap();
     assert_eq!(SeventeenInputWorkflow::run::<types::Sum17>().unwrap().0, 153);
+    assert_eq!(r#RawFlow::run::<types::RawOut>().unwrap().0, 99);
 }

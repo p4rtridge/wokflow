@@ -1,6 +1,6 @@
 //! Expansion and signature validation for `#[wokflow::module]`.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::{FnArg, ItemFn, ReturnType, Signature, Type, parse_quote};
 
@@ -23,6 +23,11 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
     let cfg_attrs = filter_cfg_attrs(&item_fn.attrs);
     let fn_vis = &item_fn.vis;
     let fn_ident = &item_fn.sig.ident;
+    // Reuse call-site spans on generated impl headers so IDEs do not multiply
+    // implementation lenses on the function identifier, while keeping `enum #fn_ident`
+    // anchored to the function for Go-to-Definition from `workflow!`.
+    let mut marker_ident = fn_ident.clone();
+    marker_ident.set_span(Span::call_site());
 
     let input_ty_names: Vec<String> = input_tys.iter().map(|ty| format_type(ty)).collect();
     let output_ty_name = format_type(&output_ty);
@@ -51,7 +56,7 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
         #fn_vis enum #fn_ident {}
 
         #(#cfg_attrs)*
-        impl ::wokflow::__private::ModuleMetadata for #fn_ident {
+        impl ::wokflow::__private::ModuleMetadata for #marker_ident {
             type Output = #output_ty;
             const INFO: ::wokflow::ModuleInfo = ::wokflow::ModuleInfo::new(
                 ::core::concat!(::core::module_path!(), "::", ::core::stringify!(#fn_ident)),
@@ -61,7 +66,7 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
         }
 
         #(#cfg_attrs)*
-        impl<__WokflowW> ::wokflow::__private::Dependencies<__WokflowW> for #fn_ident
+        impl<__WokflowW> ::wokflow::__private::Dependencies<__WokflowW> for #marker_ident
         #where_clause
         {
             const DEPS: &'static [usize] = &[
@@ -70,7 +75,7 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
         }
 
         #(#cfg_attrs)*
-        impl<__WokflowW> ::wokflow::__private::Invoke<__WokflowW> for #fn_ident
+        impl<__WokflowW> ::wokflow::__private::Invoke<__WokflowW> for #marker_ident
         #where_clause
         {
             fn invoke(
@@ -405,6 +410,34 @@ mod tests {
             rendered.matches("allow (dead_code)").count(),
             1,
             "function-only cfg_attr must not be forwarded, got: {rendered}"
+        );
+    }
+
+    #[test]
+    fn expands_raw_identifier_module_function() {
+        let output = expand(
+            quote!(),
+            quote!(
+                pub fn r#match() -> u32 {
+                    1
+                }
+            ),
+        )
+        .expect("raw-identifier module must expand");
+
+        let rendered = output.to_string();
+        assert!(rendered.contains("pub enum r#match"), "got: {rendered}");
+        assert!(
+            rendered.contains("ModuleMetadata for r#match"),
+            "got: {rendered}"
+        );
+        assert!(
+            rendered.contains("Dependencies < __WokflowW > for r#match"),
+            "got: {rendered}"
+        );
+        assert!(
+            rendered.contains("Invoke < __WokflowW > for r#match"),
+            "got: {rendered}"
         );
     }
 }

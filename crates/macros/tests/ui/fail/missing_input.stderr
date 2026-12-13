@@ -11,15 +11,14 @@ help: the trait `Producer<Missing, needs_missing>` is not implemented for `Missi
    |
 11 | / workflow! {
 12 | |     MissingInputWorkflow { needs_missing }
-   | |________________________^
+13 | | }
+   | |_^
    = help: for that trait implementation, expected `Output`, found `Missing`
 note: required for `needs_missing` to implement `wokflow::__private::Dependencies<MissingInputWorkflow>`
   --> tests/ui/fail/missing_input.rs:6:1
    |
  6 | #[module]
-   | ^^^^^^^^^ unsatisfied trait bound introduced here
- 7 | fn needs_missing(input: &Missing) -> Output {
-   |    ^^^^^^^^^^^^^
+   | ^^^^^^^^^
    = note: this error originates in the macro `workflow` which comes from the expansion of the attribute macro `module` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error[E0277]: workflow `MissingInputWorkflow` has no producer for `Missing` required by `needs_missing`
@@ -35,13 +34,12 @@ help: the trait `Producer<Missing, needs_missing>` is not implemented for `Missi
    |
 11 | / workflow! {
 12 | |     MissingInputWorkflow { needs_missing }
-   | |________________________^
+13 | | }
+   | |_^
    = help: for that trait implementation, expected `Output`, found `Missing`
 note: required for `needs_missing` to implement `wokflow::__private::Invoke<MissingInputWorkflow>`
   --> tests/ui/fail/missing_input.rs:6:1
    |
  6 | #[module]
-   | ^^^^^^^^^ unsatisfied trait bound introduced here
- 7 | fn needs_missing(input: &Missing) -> Output {
-   |    ^^^^^^^^^^^^^
+   | ^^^^^^^^^
    = note: this error originates in the macro `workflow` which comes from the expansion of the attribute macro `module` (in Nightly builds, run with -Z macro-backtrace for more info)
